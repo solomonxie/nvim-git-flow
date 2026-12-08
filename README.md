@@ -11,18 +11,28 @@ Bitbucket.
 
 - **Signs**: a bar in the sign column (and a colored line number) for added, changed and deleted
   lines, updated as you type. Unsaved edits count. No signs outside git or in ignored files,
-  nor in a symlink to a file in another repo (`signs.follow_links = true` diffs it there).
+  nor in a file outside the repo of nvim's cwd, such as one reached through a symlink into
+  another repo (`signs.follow_links = true` diffs every file in its own repo).
 - **Hunks**: jump to the next/previous one, preview it in a float, stage it (`git apply --cached`),
   undo it back to the base, fold everything else away, or list them all in the location list.
 - **Diff tab** (`:DiffSplit [ref]`): the file at a ref on the left, your buffer on the right, in a
   new tab so your layout is untouched. `q` in either window closes it. Files git doesn't track are
   compared with the saved file.
 - **Blame** (`:GitBlameToggle`): author, age and summary of the cursor line's commit as virtual text.
+  The pull request the commit came in with is shown first, before the author, and underlined:
+  click it, or run `:GitBlameOpenPR`, to open it in the browser. It's read from the commit's
+  summary when that names one (`(#123)` from a squash merge, `Merge pull request #123`).
+  Otherwise it's looked up for the cursor line only, once the cursor stops there, in the
+  background and once per commit: GitHub first (needs `gh`), then the local merge commit that
+  brought the commit into the default branch.
 - **Remote links**: open the file, or copy a link to it or to the selected lines.
 - **One diff base** (`:ChangeGitDiffBase [ref]`): signs and the diff tab compare against
   `g:git_diff_base`, and the name it was picked by (the ref you typed, or `main`/`master` for
   the fork point) in `g:git_diff_base_name`. Other plugins can read them and listen for
-  `User GitDiffBaseChanged`.
+  `User GitDiffBaseChanged`. The base is stored as a commit, and its ref is
+  looked up again on focus, after a shell command and on `User GitDiffBaseRefresh`
+  (fire it from a reload key), so a fetch, pull or rebase that moves `origin/main`
+  or the fork point is picked up.
 
 ## Install
 
@@ -72,6 +82,7 @@ vim.keymap.set('n', 'tb', '<Cmd>GitBlameToggle<CR>', { desc = 'Git: toggle line 
 | `:GitHunks` | Hunks in the location list |
 | `:GitSignsToggle` | Turn signs on/off |
 | `:GitBlameToggle` | Blame of the cursor line |
+| `:GitBlameOpenPR` | Open the pull request of the cursor line's commit |
 | `:GitOpen` | Open the file (or repo) on the remote |
 | `:GithubLink` / `:[range]GithubLinkCurrentLine` | Copy the file's / line's URL |
 | `:OpenChangedFiles` | Open every file changed against the base |

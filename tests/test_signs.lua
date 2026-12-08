@@ -100,34 +100,41 @@ function T.test_outside_git_has_no_signs()
     h.eq(signs.get_hunks(buf), {}, 'hunks')
 end
 
--- other/sample.py linked into here/: no signs unless follow_links is on
-local function open_link(follow)
-    local other = h.repo({ 'sample.py' })
-    local here = h.repo({ 'sample.py' })
-    vim.fn.system({ 'ln', '-s', other .. '/sample.py', here .. '/linked.py' })
+-- nvim working in here/; open a file of other/ through a link: no signs unless follow_links
+local function open_from(here, path, follow)
     require('nvim-git-flow.config').options.signs.follow_links = follow
-    local buf = h.open(here .. '/linked.py')
+    local buf = h.open(path)
+    vim.cmd('cd ' .. vim.fn.fnameescape(here))
     set(buf, 1, 1, { 'changed' })
     signs.refresh(buf, { sync = true })
     require('nvim-git-flow.config').options.signs.follow_links = false
-    return buf
+    return signs.get_hunks(buf)
 end
 
-function T.test_link_to_other_repo_has_no_signs()
-    h.eq(signs.get_hunks(open_link(false)), {}, 'hunks')
+function T.test_linked_file_from_other_repo_has_no_signs()
+    local other, here = h.repo({ 'sample.py' }), h.repo({ 'sample.py' })
+    vim.fn.system({ 'ln', '-s', other .. '/sample.py', here .. '/linked.py' })
+    h.eq(open_from(here, here .. '/linked.py', false), {}, 'hunks')
 end
 
-function T.test_link_to_other_repo_follow_links_on()
-    h.eq(#signs.get_hunks(open_link(true)), 1, 'hunks')
+function T.test_file_under_linked_folder_from_other_repo_has_no_signs()
+    local other, here = h.repo({ 'sample.py' }), h.repo({ 'sample.py' })
+    vim.fn.mkdir(here .. '/tmp', 'p')
+    vim.fn.system({ 'ln', '-s', other, here .. '/tmp/work' })
+    h.eq(open_from(here, here .. '/tmp/work/sample.py', false), {}, 'hunks')
+end
+
+function T.test_other_repo_with_follow_links_on_has_signs()
+    local other, here = h.repo({ 'sample.py' }), h.repo({ 'sample.py' })
+    vim.fn.mkdir(here .. '/tmp', 'p')
+    vim.fn.system({ 'ln', '-s', other, here .. '/tmp/work' })
+    h.eq(#open_from(here, here .. '/tmp/work/sample.py', true), 1, 'hunks')
 end
 
 function T.test_link_inside_same_repo_has_signs()
     local dir = h.repo({ 'sample.py' })
     vim.fn.system({ 'ln', '-s', dir .. '/sample.py', dir .. '/alias.py' })
-    local buf = h.open(dir .. '/alias.py')
-    set(buf, 1, 1, { 'changed' })
-    signs.refresh(buf, { sync = true })
-    h.eq(#signs.get_hunks(buf), 1, 'hunks')
+    h.eq(#open_from(dir, dir .. '/alias.py', false), 1, 'hunks')
 end
 
 function T.test_async_open_draws_signs()

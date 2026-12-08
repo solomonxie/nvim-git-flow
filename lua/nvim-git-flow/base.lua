@@ -14,6 +14,7 @@ local M = {}
 
 local auto = false      -- following the fork point, re-picked per repo
 local auto_repo = nil   -- repo the auto pick was made for
+local picked = nil      -- the ref last given to set() ('' = fork point), looked up again by refresh()
 
 -- Current base ref (a full commit id, or a ref name such as HEAD).
 function M.get()
@@ -40,6 +41,7 @@ end
 function M.set(ref, quiet)
     local dir = dir_here()
     auto = ref == nil or ref == ''
+    picked = ref or ''
     local base, label, name
     if auto then
         local trunk
@@ -81,6 +83,34 @@ function M.set(ref, quiet)
     return true
 end
 
+-- Look the base's ref up again: a fetch, pull or rebase moves origin/main or the fork point,
+-- while g:git_diff_base still holds the commit it pointed at when it was set. Announces
+-- GitDiffBaseChanged only when the commit moved. Run on `User GitDiffBaseRefresh` (a file tree's
+-- reload key fires it), on focus and after a shell command.
+function M.refresh()
+    if picked == nil or picked == 'HEAD' then
+        return
+    end
+    local before = vim.g.git_diff_base
+    local dir = dir_here()
+    local base
+    if picked == '' then
+        for _, candidate in ipairs({ 'main', 'master', 'origin/main', 'origin/master' }) do
+            if git.rev_parse(dir, candidate) then
+                local out, code = git.run(dir, { 'merge-base', 'HEAD', candidate })
+                base = code == 0 and vim.trim(out) or nil
+                break
+            end
+        end
+    else
+        base = git.rev_parse(dir, picked)
+    end
+    if base and base ~= '' and base ~= before then
+        vim.g.git_diff_base = base
+        changed()
+    end
+end
+
 -- BufEnter in auto mode: a buffer of another repo gets that repo's fork point.
 function M.on_buf_enter()
     if not auto or vim.bo.buftype ~= '' then
@@ -111,6 +141,7 @@ function M.setup(start_ref)
     if start_ref == nil or start_ref == '' then
         auto = true
     elseif vim.g.git_diff_base == nil or vim.g.git_diff_base == '' then
+        picked = start_ref
         vim.g.git_diff_base = start_ref
         vim.g.git_diff_base_name = start_ref
     end

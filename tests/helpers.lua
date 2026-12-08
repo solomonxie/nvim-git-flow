@@ -34,6 +34,8 @@ end
 -- Open `path` in a fresh buffer of the current window and return its number.
 function M.open(path)
     vim.cmd('silent! %bwipeout!')
+    -- nvim works in the file's folder, as when started there (signs skip files outside cwd's repo)
+    vim.cmd('cd ' .. vim.fn.fnameescape(vim.fs.dirname(path)))
     vim.cmd('edit ' .. vim.fn.fnameescape(path))
     return vim.api.nvim_get_current_buf()
 end

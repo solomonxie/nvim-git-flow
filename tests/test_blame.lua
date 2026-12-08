@@ -129,4 +129,23 @@ function T.test_symlink_blames_in_real_repo()
     off()
 end
 
+function T.test_pull_request_from_squash_merge_summary()
+    local text = '  Alice, 3 days ago - feat: export logs page (#9311)'
+    local s, e, number = blame.pull_request(text)
+    h.eq(number, '9311')
+    h.eq(text:sub(s, e), '#9311')
+end
+
+function T.test_pull_request_from_merge_commit_summary()
+    local text = 'Bob, today - Merge pull request #42 from me/branch'
+    local s, e, number = blame.pull_request(text)
+    h.eq(number, '42')
+    h.eq(text:sub(s, e), '#42')
+end
+
+function T.test_pull_request_none()
+    h.eq(blame.pull_request('Bob, today - fix #42 in the middle'), nil)
+    h.eq(blame.pull_request('Not committed yet'), nil)
+end
+
 return T

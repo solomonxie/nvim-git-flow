@@ -16,8 +16,8 @@ M.defaults = {
         debounce_ms = 200,
         -- skip a buffer with more lines than this, or a line with more characters than this
         max_size = 20000,
-        -- a file opened through a symlink whose real file is in another repo (or none): false
-        -- shows no signs; true diffs it in the repo it really lives in
+        -- false: no signs for a file outside the repo of nvim's cwd (e.g. under a symlinked
+        -- folder pointing into another repo); true: diff every file in the repo it lives in
         follow_links = false,
     },
     preview = {

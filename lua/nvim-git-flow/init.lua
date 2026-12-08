@@ -22,6 +22,20 @@ function M.setup(opts)
             require('nvim-git-flow.base').on_buf_enter()
         end,
     })
+    -- the base's ref may have moved (fetch, pull, rebase): look it up again
+    vim.api.nvim_create_autocmd({ 'FocusGained', 'ShellCmdPost' }, {
+        group = group,
+        callback = function()
+            require('nvim-git-flow.base').refresh()
+        end,
+    })
+    vim.api.nvim_create_autocmd('User', {
+        group = group,
+        pattern = 'GitDiffBaseRefresh',
+        callback = function()
+            require('nvim-git-flow.base').refresh()
+        end,
+    })
 end
 
 return M

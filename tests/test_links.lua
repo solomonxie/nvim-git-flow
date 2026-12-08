@@ -126,4 +126,10 @@ function T.test_open_changed_uses_base()
     vim.cmd('%argdelete')
 end
 
+function T.test_pull_request_urls()
+    h.eq(links.pull_request_url('https://github.com/o/r', '12'), 'https://github.com/o/r/pull/12')
+    h.eq(links.pull_request_url('https://gitlab.com/o/r', '12'), 'https://gitlab.com/o/r/-/merge_requests/12')
+    h.eq(links.pull_request_url('https://bitbucket.org/o/r', '12'), 'https://bitbucket.org/o/r/pull-requests/12')
+end
+
 return T

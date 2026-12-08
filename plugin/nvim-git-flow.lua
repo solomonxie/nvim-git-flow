@@ -39,6 +39,7 @@ end, { nargs = '?', complete = ref_complete, desc = 'Diff this buffer against a 
 
 -- blame
 cmd('GitBlameToggle', function() require('nvim-git-flow.blame').toggle() end, { desc = 'Toggle blame of the cursor line' })
+cmd('GitBlameOpenPR', function() require('nvim-git-flow.blame').open_pr() end, { desc = "Open the pull request of the cursor line's commit" })
 
 -- remote links
 cmd('GitOpen', function() require('nvim-git-flow.links').open() end, { desc = 'Open this file (or repo) on the remote' })

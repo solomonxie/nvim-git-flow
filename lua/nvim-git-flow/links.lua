@@ -25,6 +25,32 @@ function M.https(remote_url)
     return url
 end
 
+-- https URL of the first remote of the repo at `root`, or nil, reason.
+function M.repo_url(root)
+    local remotes = vim.split(git.run(root, { 'remote' }), '\n', { trimempty = true })
+    local remote = remotes[1]
+    if not remote then
+        return nil, 'No Git remote found'
+    end
+    local out, code = git.run(root, { 'remote', 'get-url', remote })
+    out = vim.trim(out)
+    if code ~= 0 or out == '' then
+        return nil, 'Could not determine Git remote URL'
+    end
+    return M.https(out)
+end
+
+-- Web page of pull request `number` on the repo's remote (GitHub, GitLab or Bitbucket shape).
+function M.pull_request_url(repo_url, number)
+    local host = (repo_url:match('^https?://[^/]*') or ''):lower()
+    if host:find('gitlab%.') then
+        return repo_url .. '/-/merge_requests/' .. number
+    elseif host:find('bitbucket%.') then
+        return repo_url .. '/pull-requests/' .. number
+    end
+    return repo_url .. '/pull/' .. number
+end
+
 -- URL of `path` (a file or a folder) on the repo's first remote.
 -- opts.line: add #L<line>; opts.line_end: make it a range #L<line>-L<line_end>
 -- opts.kind: 'blob' (default) for a file, 'tree' for a folder.
@@ -42,17 +68,10 @@ function M.remote_url(path, opts)
         return nil, 'Current file is not in a Git repository'
     end
 
-    local remotes = vim.split(git.run(root, { 'remote' }), '\n', { trimempty = true })
-    local remote = remotes[1]
-    if not remote then
-        return nil, 'No Git remote found'
+    local remote_url, reason = M.repo_url(root)
+    if not remote_url then
+        return nil, reason
     end
-    local out, code = git.run(root, { 'remote', 'get-url', remote })
-    out = vim.trim(out)
-    if code ~= 0 or out == '' then
-        return nil, 'Could not determine Git remote URL'
-    end
-    local remote_url = M.https(out)
 
     local branch, bcode = git.run(root, { 'symbolic-ref', '--short', '-q', 'HEAD' })
     branch = vim.trim(branch)
