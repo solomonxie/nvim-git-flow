@@ -21,6 +21,9 @@ end
 cmd('ChangeGitDiffBase', function(a)
     require('nvim-git-flow.base').set(a.args)
 end, { nargs = '?', complete = ref_complete, desc = 'Set the ref git views diff against' })
+cmd('GitTab', function(a)
+    require('nvim-git-flow.tab').open(a.args)
+end, { nargs = '+', complete = 'dir', desc = 'Open a new tab for a PR / branch / worktree, in its worktree, with its target' })
 
 -- signs and hunks
 cmd('GitHunkNext', function() require('nvim-git-flow.signs').next_hunk() end, { desc = 'Jump to the next hunk' })

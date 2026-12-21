@@ -27,6 +27,11 @@ M.defaults = {
         -- virtual-text highlight
         hl = 'Comment',
     },
+    tab = {
+        -- extra folders to look in for a PR link's repo, besides the one next to the current
+        -- repo's main checkout, e.g. { '~/personal' }
+        roots = {},
+    },
     -- :GitHunkUndo asks y/n first; undo_hunk({ confirm = false }) skips it for one call
     undo = {
         confirm = true,

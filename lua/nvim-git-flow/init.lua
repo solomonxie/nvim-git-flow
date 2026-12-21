@@ -22,6 +22,19 @@ function M.setup(opts)
             require('nvim-git-flow.base').on_buf_enter()
         end,
     })
+    -- each tab keeps its own base (a tab per worktree, see :GitTab)
+    vim.api.nvim_create_autocmd('TabLeave', {
+        group = group,
+        callback = function()
+            require('nvim-git-flow.base').save_tab()
+        end,
+    })
+    vim.api.nvim_create_autocmd('TabEnter', {
+        group = group,
+        callback = function()
+            require('nvim-git-flow.base').load_tab()
+        end,
+    })
     -- the base's ref may have moved (fetch, pull, rebase): look it up again
     vim.api.nvim_create_autocmd({ 'FocusGained', 'ShellCmdPost' }, {
         group = group,

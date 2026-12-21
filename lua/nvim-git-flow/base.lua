@@ -128,6 +128,28 @@ function M.on_buf_enter()
     M.set('', true)
 end
 
+-- Each tab keeps its own base: on leaving a tab its base is saved in the tab (t:), and on
+-- entering one it comes back. A new tab starts with the base of the tab it was opened from.
+function M.save_tab()
+    vim.t.git_flow_base = { ref = vim.g.git_diff_base or '', name = vim.g.git_diff_base_name or '',
+        auto = auto, auto_repo = auto_repo or '', picked = picked }
+end
+
+function M.load_tab()
+    local saved = vim.t.git_flow_base
+    if not saved then
+        return
+    end
+    local ref = saved.ref ~= '' and saved.ref or nil
+    if ref == vim.g.git_diff_base and saved.picked == picked then
+        return
+    end
+    vim.g.git_diff_base = ref
+    vim.g.git_diff_base_name = saved.name ~= '' and saved.name or nil
+    auto, auto_repo, picked = saved.auto, saved.auto_repo ~= '' and saved.auto_repo or nil, saved.picked
+    changed()
+end
+
 -- Completion for ref arguments: HEAD plus every branch, remote branch and tag.
 function M.complete(arglead)
     local out = git.run(dir_here(), { 'for-each-ref', '--format=%(refname:short)', 'refs/heads', 'refs/remotes', 'refs/tags' })

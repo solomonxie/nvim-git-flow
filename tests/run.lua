@@ -3,6 +3,10 @@
 local tests_dir = vim.fs.dirname(vim.fs.normalize(vim.fn.fnamemodify(arg[0], ':p')))
 vim.opt.rtp:prepend(vim.fs.dirname(tests_dir))
 package.path = tests_dir .. '/?.lua;' .. package.path
+-- The link tests copy to the + register: keep them off the real clipboard. With no clipboard
+-- provider, + is a plain register inside this nvim.
+vim.g.clipboard = false
+vim.g.loaded_clipboard_provider = 1
 local failed = 0
 local only = arg[1]
 local files = vim.fn.glob(tests_dir .. '/test_*.lua', false, true)

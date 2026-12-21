@@ -26,6 +26,26 @@ Bitbucket.
   background and once per commit: GitHub first (needs `gh`), then the local merge commit that
   brought the commit into the default branch.
 - **Remote links**: open the file, or copy a link to it or to the selected lines.
+- **A tab per piece of work** (`:GitTab <PR link | #number | branch | worktree path | folder name> [target]`):
+  opens a new tab in the worktree for that PR or branch (`:tcd`, so the tab has its own
+  folder) with its own diff target, in this repo or another one. Each tab keeps its folder and
+  target, so you can have a PR stack or a ticket spread over several repos open side by side;
+  move between them with `gt` / `gT` and close one with `:tabclose`. It fires `User
+  GitTabOpened` (with the PR / branch / worktree / target in `data`), and sets `t:pr` for a PR.
+  - A PR link or number is only read for its branch and target (needs `gh`). A link can point
+    at another repo: its checkout is found next to the current repo's main checkout, or in
+    `tab.roots`. A branch or path diffs against `origin/HEAD` unless you give a target.
+  - A bare folder name (`my-repo-feature-x`) is looked for next to the folder nvim is in, then
+    next to the repo's main checkout, before it's taken as a branch name.
+  - It opens straight away from what's already local, then fetches the branch and target in
+    the background and moves the target if the fetch moved it. It only waits on a fetch when
+    a new worktree needs a branch you don't have.
+  - With no worktree on the branch, it offers to make `<repo>-pr-<n>` (or `<repo>-<branch>`)
+    next to the main checkout: on the branch, to commit and push, or detached on the PR's
+    commit, read only. Read only is the default for someone else's PR.
+  - It always opens a new tab, even if another tab is already in that worktree.
+  - A session file can set up the same tabs: `tabnew`, `tcd <worktree>`, `let t:pr = 123`,
+    `edit <file>`, then `ChangeGitDiffBase <target>`, per tab; open it with `nvim -S <file>`.
 - **One diff base** (`:ChangeGitDiffBase [ref]`): signs and the diff tab compare against
   `g:git_diff_base`, and the name it was picked by (the ref you typed, or `main`/`master` for
   the fork point) in `g:git_diff_base_name`. Other plugins can read them and listen for
@@ -81,6 +101,7 @@ vim.keymap.set('n', 'tb', '<Cmd>GitBlameToggle<CR>', { desc = 'Git: toggle line 
 | `:GitHunkFold` | Fold all but the hunks (toggle) |
 | `:GitHunks` | Hunks in the location list |
 | `:GitSignsToggle` | Turn signs on/off |
+| `:GitTab <pr\|branch\|path> [target]` | Open a new tab for a PR / branch / worktree, in its worktree, with its target |
 | `:GitBlameToggle` | Blame of the cursor line |
 | `:GitBlameOpenPR` | Open the pull request of the cursor line's commit |
 | `:GitOpen` | Open the file (or repo) on the remote |
