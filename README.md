@@ -93,7 +93,7 @@ vim.keymap.set('n', 'tb', '<Cmd>GitBlameToggle<CR>', { desc = 'Git: toggle line 
 
 | Command | What it does |
 |---|---|
-| `:ChangeGitDiffBase [ref]` | Diff against `ref`; no ref = the branch's fork point from main/master |
+| `:ChangeGitDiffBase [ref]` | Diff against `ref`; no ref = the branch's fork point from main/master; `head` = HEAD, `target` = the branch's PR target (via `gh`) |
 | `:DiffSplit [ref]` | Side-by-side diff tab against `ref` (default: the diff base) |
 | `:GitHunkNext` / `:GitHunkPrev` | Jump to the next / previous hunk |
 | `:GitHunkPreview` | Show the hunk under the cursor in a float |

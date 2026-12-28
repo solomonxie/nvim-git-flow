@@ -546,18 +546,28 @@ function M.preview_hunk()
     vim.bo[fbuf].modifiable = false
     vim.bo[fbuf].bufhidden = 'wipe'
     vim.bo[fbuf].filetype = 'diff'
+    -- keep the float inside the source window's text area, under the cursor line
+    local srcwin = api.nvim_get_current_win()
+    local info = vim.fn.getwininfo(srcwin)[1]
+    local room = info.width - info.textoff - 2 -- 2 for the border
     local win = api.nvim_open_win(fbuf, false, {
-        relative = 'cursor',
+        relative = 'win',
+        win = srcwin,
+        bufpos = { api.nvim_win_get_cursor(srcwin)[1] - 1, 0 },
         row = 1,
         col = 0,
-        width = math.max(1, math.min(width, vim.o.columns - 4)),
+        width = math.max(1, math.min(width, room)),
         height = math.max(1, math.min(#lines, math.floor(vim.o.lines / 2))),
         style = 'minimal',
         border = config.options.preview.border,
         focusable = true,
     })
-    vim.wo[win].wrap = false
+    -- wrap long lines, then grow the float to fit the wrapped rows
+    vim.wo[win].wrap = true
+    vim.wo[win].linebreak = true
     vim.wo[win].foldenable = false
+    local rows = api.nvim_win_text_height(win, {}).all
+    api.nvim_win_set_height(win, math.max(1, math.min(rows, math.floor(vim.o.lines / 2))))
 
     local aug = api.nvim_create_augroup('nvim-git-flow.preview', { clear = true })
     preview = { win = win, buf = fbuf, src = src, group = aug, focusing = false }

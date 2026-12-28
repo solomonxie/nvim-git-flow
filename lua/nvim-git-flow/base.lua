@@ -6,7 +6,8 @@
 -- :ChangeGitDiffBase          -> where this branch forked from main (fallback master), so views show
 --                                the whole branch like a PR; re-picked per repo on BufEnter
 -- :ChangeGitDiffBase <ref>    -> any branch/tag/commit, e.g. HEAD~3, origin/develop
--- :ChangeGitDiffBase HEAD     -> uncommitted changes only
+-- :ChangeGitDiffBase HEAD     -> uncommitted changes only (`head` works too)
+-- :ChangeGitDiffBase target   -> the branch's pull request target (origin/<base branch>, from gh)
 
 local git = require('nvim-git-flow.git')
 
@@ -36,12 +37,53 @@ local function dir_here()
     return git.buf_path(0) and vim.fs.dirname(git.buf_path(0)) or vim.fn.getcwd()
 end
 
+-- The branch's pull request target, asked of GitHub (gh) once per repo and branch: origin/<its base
+-- branch>, or nil and why not. Same source as :GitTab, no other plugin.
+local targets = {}
+local function pr_target(dir)
+    local root = git.root(dir)
+    local branch = vim.trim(git.run(dir, { 'branch', '--show-current' }) or '')
+    if not root or branch == '' then
+        return nil, 'not on a branch'
+    end
+    local key = root .. '\n' .. branch
+    if targets[key] == nil then
+        if vim.fn.executable('gh') == 0 then
+            return nil, 'reading the PR needs the GitHub CLI (gh)'
+        end
+        local res = vim.system({ 'gh', 'pr', 'view', branch, '--json', 'baseRefName', '--jq', '.baseRefName' },
+            { cwd = root, text = true }):wait()
+        targets[key] = res.code == 0 and vim.trim(res.stdout) ~= '' and ('origin/' .. vim.trim(res.stdout)) or false
+    end
+    return targets[key] or nil, 'no pull request for ' .. branch
+end
+
+-- Short names :ChangeGitDiffBase takes besides refs: `head` (HEAD) and `target` (the PR's target).
+-- Returns the ref, or nil and why.
+local function resolve_alias(dir, ref)
+    if ref == 'head' then
+        return 'HEAD'
+    elseif ref == 'target' then
+        return pr_target(dir)
+    end
+    return ref
+end
+
 -- Point the base at `ref` ('' = fork point of the current branch from main/master).
 -- quiet: no messages. Returns true when the base was set.
 function M.set(ref, quiet)
     local dir = dir_here()
+    local alias = ref
+    local why
+    ref, why = resolve_alias(dir, ref)
+    if not ref then
+        if not quiet then
+            vim.notify('ChangeGitDiffBase ' .. alias .. ': ' .. why, vim.log.levels.ERROR)
+        end
+        return false
+    end
     auto = ref == nil or ref == ''
-    picked = ref or ''
+    picked = alias == 'target' and 'target' or (ref or '')
     local base, label, name
     if auto then
         local trunk
@@ -64,7 +106,7 @@ function M.set(ref, quiet)
         auto_repo = git.root(dir)
     else
         base = git.rev_parse(dir, ref)
-        label = ref
+        label = alias == 'target' and ('target ' .. ref) or ref
         name = ref
     end
     if not base or base == '' then
@@ -103,7 +145,8 @@ function M.refresh()
             end
         end
     else
-        base = git.rev_parse(dir, picked)
+        local ref = resolve_alias(dir, picked)
+        base = ref and git.rev_parse(dir, ref)
     end
     if base and base ~= '' and base ~= before then
         vim.g.git_diff_base = base
@@ -153,7 +196,7 @@ end
 -- Completion for ref arguments: HEAD plus every branch, remote branch and tag.
 function M.complete(arglead)
     local out = git.run(dir_here(), { 'for-each-ref', '--format=%(refname:short)', 'refs/heads', 'refs/remotes', 'refs/tags' })
-    local refs = vim.list_extend({ 'HEAD' }, vim.split(out, '\n', { trimempty = true }))
+    local refs = vim.list_extend({ 'head', 'target', 'HEAD' }, vim.split(out, '\n', { trimempty = true }))
     return vim.tbl_filter(function(r)
         return vim.startswith(r, arglead)
     end, refs)
